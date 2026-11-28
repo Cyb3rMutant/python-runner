@@ -16,6 +16,7 @@ To add a new script:
 """
 
 from scripts.img_a3.run import run as img_a3
+from scripts.img_story.run import run as img_story
 from scripts.pdf_jpg.run import run as pdf_jpg
 from scripts.polr.run import run as polr
 from scripts.print.run import run as print_job
@@ -25,6 +26,7 @@ from scripts.timetable.run import run as timetable
 JOBS = {
     "timetable": timetable,
     "img-a3": img_a3,
+    "img-story": img_story,
     "qr-style": qr_style,
     "print": print_job,
     "polr": polr,
