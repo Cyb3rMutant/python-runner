@@ -16,9 +16,10 @@ def date_range():
     next_year = today.year + (today.month // 12)
     fd = datetime(next_year, next_month, 1)
 
-    next_next_month = (today.month + 1) % 12
-    next_next_year = today.year + ((today.month + 1) // 12)
-    ld = datetime(next_next_year, next_month + 1, 1) - timedelta(days=1)
+    # Last day of fd's month = first day of the following month - 1 day.
+    following_month = fd.month % 12 + 1
+    following_year = fd.year + (fd.month // 12)
+    ld = datetime(following_year, following_month, 1) - timedelta(days=1)
     return fd, ld
 
 
@@ -91,9 +92,6 @@ def gen_doc(df, fd, ld):
                 ),
                 utils.ClassRow(
                     "Book club - Tuesdays at 18:00 - Brother Amin - Brothers in 3E39, sisters online"
-                ),
-                utils.ClassRow(
-                    "Roots - Wednesdays at 17:30 - Ustadh Abu Malik - Brothers and Sisters in 2X112"
                 ),
             ],
         )
