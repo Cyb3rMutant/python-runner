@@ -1,0 +1,39 @@
+"""Penpot poster export - was the n8n 'penpot' workflow.
+
+Penpot POSTs an exported PNG here; it goes to live as-is (for people)
+and as an A3 PDF (for printing on walls).
+"""
+
+from fastapi import APIRouter, HTTPException, Request
+from starlette.datastructures import UploadFile
+
+from scripts.img_a3.run import run as img_a3
+
+from .. import wa
+
+router = APIRouter()
+
+
+async def _read_upload(request: Request) -> bytes:
+    """Accepts either a multipart upload (any field name) or a raw body."""
+    if request.headers.get("content-type", "").startswith("multipart/form-data"):
+        form = await request.form()
+        for _, value in form.multi_items():
+            if isinstance(value, UploadFile):
+                return await value.read()
+        raise HTTPException(status_code=400, detail="no file in form")
+    return await request.body()
+
+
+@router.post("/webhook/penpot")
+async def penpot_webhook(request: Request):
+    png = await _read_upload(request)
+    if not png:
+        raise HTTPException(status_code=400, detail="empty body")
+
+    a3_pdf, _ = img_a3(png)
+
+    wa.send_file(wa.CHATS["live"], png, "png", filename="poster.png")
+    wa.send_file(wa.CHATS["live"], a3_pdf, "pdf", filename="a3.pdf")
+
+    return {"status": "ok"}
