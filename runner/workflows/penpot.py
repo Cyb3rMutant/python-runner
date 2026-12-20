@@ -1,7 +1,8 @@
 """Penpot poster export - was the n8n 'penpot' workflow.
 
-Penpot POSTs an exported PNG here; it goes to live as-is (for people)
-and as an A3 PDF (for printing on walls).
+The Penpot plugin (projects/penpot-plugin) POSTs the selected board as
+raw PNG bytes, with the board name as a `boardName` query param. It goes
+to live as-is (for people) and as an A3 PDF (for printing on walls).
 """
 
 from fastapi import APIRouter, HTTPException, Request
@@ -26,14 +27,15 @@ async def _read_upload(request: Request) -> bytes:
 
 
 @router.post("/webhook/penpot")
-async def penpot_webhook(request: Request):
+async def penpot_webhook(request: Request, boardName: str = ""):
     png = await _read_upload(request)
     if not png:
         raise HTTPException(status_code=400, detail="empty body")
 
     a3_pdf, _ = img_a3(png)
 
-    wa.send_file(wa.CHATS["live"], png, "png", filename="poster.png")
-    wa.send_file(wa.CHATS["live"], a3_pdf, "pdf", filename="a3.pdf")
+    name = boardName.strip() or "poster"
+    wa.send_file(wa.CHATS["live"], png, "png", filename=f"{name}.png")
+    wa.send_file(wa.CHATS["live"], a3_pdf, "pdf", filename=f"{name} A3.pdf")
 
     return {"status": "ok"}
