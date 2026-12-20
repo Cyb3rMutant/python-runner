@@ -1,7 +1,8 @@
 import requests
 from fastapi import APIRouter, Request
 
-from . import wa
+from . import messages, wa
+from .workflows import reminders
 from .ai_router import IMAGE_REQUIRED, JOB_TOOLS, decide_what_to_call
 from .registry import JOBS
 
@@ -29,6 +30,36 @@ def _format_confidence(confidence: float | None) -> str:
     return f"Confidence: {confidence:.0%}"
 
 
+def _handle_set(chat_id: str, raw_name: str, reply: dict | None) -> None:
+    """bot>set>NAME, sent as a reply to an image post: saves that image and
+    caption as message NAME for weekly reminders. NAME* = brothers-only."""
+    name, brothers_only = messages.parse_name(raw_name)
+    media_url = ((reply or {}).get("media") or {}).get("url")
+    if not name or not media_url:
+        wa.send_text(chat_id, "Reply to an image post with bot>set>NAME (NAME* for brothers only).")
+        return
+
+    caption = (reply.get("_data") or {}).get("caption") or reply.get("body") or ""
+    try:
+        msg = messages.Message(name, caption, wa.download_media(media_url), brothers_only, "")
+        messages.save(msg.name, msg.text, msg.image, msg.brothers_only)
+    except Exception as exc:
+        wa.send_text(chat_id, f"Failed: couldn't save '{name}' - {exc}")
+        return
+
+    try:
+        reminders.upload_story_image(msg)
+        story_note = "story image uploaded"
+    except Exception as exc:
+        story_note = f"story image upload failed - {exc}"
+
+    audience = "brothers only" if brothers_only else "forwarded to sisters"
+    wa.send_text(
+        chat_id,
+        f"Saved '{name}' ({audience}), {story_note}.\nCheck it at https://runner.yzd.uk/messages",
+    )
+
+
 @router.post("/webhook/waha")
 async def waha_webhook(request: Request):
     data = await request.json()
@@ -51,6 +82,10 @@ async def waha_webhook(request: Request):
         return {"status": "ignored"}
 
     text = body[len("bot>") :].strip()
+
+    if text.lower().startswith("set>"):
+        _handle_set(chat_id, text[len("set>") :], payload.get("replyTo"))
+        return {"status": "ok"}
 
     # Easter egg - answered directly, never reaches the model.
     if text.lower() == "kys":

@@ -5,38 +5,20 @@
 3. Post a JPG of it to announcements + general, forward to sisters.
 4. Post the PDF and an A3 print version to live.
 
-Run by hand with: python -m runner.workflows.timetable
+Scheduled in runner/schedule.py. Run by hand with:
+  python -m runner.workflows.timetable
+  or POST /schedule/timetable/run
 """
 
-import base64
-import os
 from datetime import date
-
-import requests
 
 from scripts.img_a3.run import run as img_a3
 from scripts.pdf_jpg.run import run as pdf_jpg
 from scripts.timetable.run import run as timetable
 
-from .. import wa
+from .. import github, wa
 
-GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN")
 REPO = "Cyb3rMutant/uwe-timetable"
-REPO_PATH = "prayer_time.pdf"
-
-
-def commit_to_github(content: bytes, message: str) -> None:
-    url = f"https://api.github.com/repos/{REPO}/contents/{REPO_PATH}"
-    headers = {"Authorization": f"Bearer {GITHUB_TOKEN}", "Accept": "application/vnd.github+json"}
-
-    existing = requests.get(url, headers=headers)
-    sha = existing.json()["sha"] if existing.ok else None
-
-    requests.put(
-        url,
-        headers=headers,
-        json={"message": message, "content": base64.b64encode(content).decode(), "sha": sha},
-    ).raise_for_status()
 
 
 def run() -> None:
@@ -46,7 +28,7 @@ def run() -> None:
     jpg, _ = pdf_jpg(pdf)
     a3_pdf, _ = img_a3(jpg)
 
-    commit_to_github(pdf, month)
+    github.put_file(REPO, "prayer_time.pdf", pdf, month)
 
     caption = (
         "السلام عليكم\n"

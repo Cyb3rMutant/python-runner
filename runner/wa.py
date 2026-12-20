@@ -21,17 +21,36 @@ CHATS = {
 }
 
 
-def _post(endpoint: str, body: dict) -> dict:
+def _headers() -> dict:
     headers = {"Content-Type": "application/json"}
     if WAHA_API_KEY:
         headers["X-Api-Key"] = WAHA_API_KEY
+    return headers
+
+
+def _post(endpoint: str, body: dict) -> dict:
     resp = requests.post(
         f"{WAHA_URL}/api/{endpoint}",
         json={"session": WAHA_SESSION, **body},
-        headers=headers,
+        headers=_headers(),
     )
     resp.raise_for_status()
     return resp.json() if resp.content else {}
+
+
+def get_group_description(chat_id: str) -> str:
+    resp = requests.get(f"{WAHA_URL}/api/{WAHA_SESSION}/groups/{chat_id}", headers=_headers())
+    resp.raise_for_status()
+    group = resp.json()
+    # WEBJS nests it under groupMetadata (what the n8n workflow read); other
+    # engines return it at the top level.
+    return (group.get("groupMetadata") or group).get("desc") or ""
+
+
+def download_media(url: str) -> bytes:
+    resp = requests.get(url, headers=_headers())
+    resp.raise_for_status()
+    return resp.content
 
 
 def _message_id(sent: dict) -> str:

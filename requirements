@@ -23,6 +23,7 @@ numpy==2.2.5
 oauthlib==3.2.2
 ordered-set==4.1.0
 pandas==2.2.3
+APScheduler==3.11.3
 Pillow==11.1.0
 proto-plus==1.26.1
 protobuf==6.30.2

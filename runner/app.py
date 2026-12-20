@@ -1,10 +1,20 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import ai_router, jobs, waha
+from . import ai_router, jobs, messages_page, schedule, waha
 from .workflows import penpot
 
-app = FastAPI(title="Python Runner")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    schedule.start()
+    yield
+    schedule.stop()
+
+
+app = FastAPI(title="Python Runner", lifespan=lifespan)
 
 # Browser callers (the Penpot plugin) send cross-origin requests with a
 # non-simple Content-Type, so the browser preflights them. Tailnet-only,
@@ -14,4 +24,7 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], all
 app.include_router(ai_router.router)
 app.include_router(waha.router)
 app.include_router(penpot.router)
+app.include_router(schedule.router)
+app.include_router(messages_page.router)
+# Last: its catch-all /{name} routes would otherwise shadow the ones above.
 app.include_router(jobs.router)
