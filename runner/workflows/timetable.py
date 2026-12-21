@@ -16,7 +16,7 @@ from scripts.img_a3.run import run as img_a3
 from scripts.pdf_jpg.run import run as pdf_jpg
 from scripts.timetable.run import run as timetable
 
-from .. import github, wa
+from ..clients import github, whatsapp
 
 REPO = "Cyb3rMutant/uwe-timetable"
 
@@ -35,12 +35,12 @@ def run() -> None:
         f"{month} timetable, you can grab a copy from the prayer room "
         "and find it online at uwe.isoc.link/timetable"
     )
-    announcement_id = wa.send_file(wa.CHATS["announcements"], jpg, "jpg", caption, "prayer_time.jpg")
-    wa.send_file(wa.CHATS["general"], jpg, "jpg", caption, "prayer_time.jpg")
-    wa.to_sisters(announcement_id)
+    announcement_id = whatsapp.send_file(whatsapp.CHATS["announcements"], jpg, "jpg", caption, "prayer_time.jpg")
+    whatsapp.send_file(whatsapp.CHATS["general"], jpg, "jpg", caption, "prayer_time.jpg")
+    whatsapp.to_sisters(announcement_id)
 
-    wa.send_file(wa.CHATS["live"], pdf, "pdf", filename="prayer_time.pdf")
-    wa.send_file(wa.CHATS["live"], a3_pdf, "pdf", filename="prayer_time_a3.pdf")
+    whatsapp.send_file(whatsapp.CHATS["live"], pdf, "pdf", filename="prayer_time.pdf")
+    whatsapp.send_file(whatsapp.CHATS["live"], a3_pdf, "pdf", filename="prayer_time_a3.pdf")
 
 
 if __name__ == "__main__":

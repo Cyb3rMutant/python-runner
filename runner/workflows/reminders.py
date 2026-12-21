@@ -24,7 +24,8 @@ import requests
 
 from scripts.img_story.run import run as img_story
 
-from .. import github, messages, wa
+from ..clients import github, whatsapp
+from ..messages import store
 
 TZ = ZoneInfo("Europe/London")
 DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
@@ -74,7 +75,7 @@ def parse_schedule(description: str) -> tuple[list[Slot], list[str]]:
             continue
 
         name, times = line.split(":", 1)
-        name = messages.parse_name(name)[0]  # tolerate old 'quran*' style names
+        name = store.parse_name(name)[0]  # tolerate old 'quran*' style names
         for part in times.split(";"):
             bits = part.split()
             day = _parse_day(bits[0]) if len(bits) == 2 else None
@@ -87,25 +88,25 @@ def parse_schedule(description: str) -> tuple[list[Slot], list[str]]:
 
 
 def load_schedule() -> tuple[list[Slot], list[str]]:
-    return parse_schedule(wa.get_group_description(wa.CHATS["live"]))
+    return parse_schedule(whatsapp.get_group_description(whatsapp.CHATS["live"]))
 
 
-def post_whatsapp(msg: messages.Message) -> None:
+def post_whatsapp(msg: store.Message) -> None:
     filename = f"{msg.name}.jpg"
-    announcement_id = wa.send_file(wa.CHATS["announcements"], msg.image, "jpg", msg.text, filename)
-    wa.send_file(wa.CHATS["general"], msg.image, "jpg", msg.text, filename)
+    announcement_id = whatsapp.send_file(whatsapp.CHATS["announcements"], msg.image, "jpg", msg.text, filename)
+    whatsapp.send_file(whatsapp.CHATS["general"], msg.image, "jpg", msg.text, filename)
     if not msg.brothers_only:
-        wa.to_sisters(announcement_id)
+        whatsapp.to_sisters(announcement_id)
 
 
-def upload_story_image(msg: messages.Message) -> None:
+def upload_story_image(msg: store.Message) -> None:
     """Story-sized copy on GitHub Pages for Instagram. Done at bot>set time so
     Pages has finished deploying long before the story is posted."""
     story, _ = img_story(msg.image, mode="fit")
     github.put_file(REPO, f"img/{msg.name}.jpeg", story, f"announcement image - {msg.name}")
 
 
-def post_instagram(msg: messages.Message) -> None:
+def post_instagram(msg: store.Message) -> None:
     if not IG_ACCESS_TOKEN:
         raise ValueError("IG_ACCESS_TOKEN env var must be set")
     auth = {"access_token": IG_ACCESS_TOKEN}
@@ -143,7 +144,7 @@ def run() -> None:
 
     errors = []
     for slot in due:
-        msg = messages.get(slot.name)
+        msg = store.get(slot.name)
         try:
             if msg is None:
                 raise ValueError("no saved message with that name - save one with bot>set>NAME")

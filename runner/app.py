@@ -3,7 +3,10 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import ai_router, jobs, messages_page, schedule, waha
+from . import schedule
+from .bot import ai_router, webhook
+from .jobs import routes as jobs
+from .messages import page as messages_page
 from .workflows import penpot
 
 
@@ -22,7 +25,7 @@ app = FastAPI(title="Python Runner", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 app.include_router(ai_router.router)
-app.include_router(waha.router)
+app.include_router(webhook.router)
 app.include_router(penpot.router)
 app.include_router(schedule.router)
 app.include_router(messages_page.router)

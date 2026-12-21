@@ -1,14 +1,15 @@
 import requests
 from fastapi import APIRouter, Request
 
-from . import messages, wa
-from .workflows import reminders
+from ..clients import whatsapp
+from ..jobs.registry import JOBS
+from ..messages import store
+from ..workflows import reminders
 from .ai_router import IMAGE_REQUIRED, JOB_TOOLS, decide_what_to_call
-from .registry import JOBS
 
 router = APIRouter()
 
-TARGET_GROUP = wa.CHATS["live"]
+TARGET_GROUP = whatsapp.CHATS["live"]
 
 
 def _link_caption(function_name: str, meta: dict) -> str | None:
@@ -33,11 +34,11 @@ def _format_confidence(confidence: float | None) -> str:
 def _handle_set(chat_id: str, raw_name: str, reply: dict | None) -> None:
     """bot>set>NAME, sent as a reply to an image post: saves that image and
     caption as message NAME for weekly reminders. NAME* = brothers-only."""
-    name, brothers_only = messages.parse_name(raw_name)
+    name, brothers_only = store.parse_name(raw_name)
     reply = reply or {}
     media_url = (reply.get("media") or {}).get("url")
     if not name or not media_url:
-        wa.send_text(chat_id, "Reply to an image post with bot>set>NAME (NAME* for brothers only).")
+        whatsapp.send_text(chat_id, "Reply to an image post with bot>set>NAME (NAME* for brothers only).")
         return
 
     # WEBJS keeps the caption in _data.caption; for a captionless image its
@@ -48,10 +49,10 @@ def _handle_set(chat_id: str, raw_name: str, reply: dict | None) -> None:
     else:
         caption = reply.get("body") or ""
     try:
-        msg = messages.Message(name, caption, wa.download_media(media_url), brothers_only, "")
-        messages.save(msg.name, msg.text, msg.image, msg.brothers_only)
+        msg = store.Message(name, caption, whatsapp.download_media(media_url), brothers_only, "")
+        store.save(msg.name, msg.text, msg.image, msg.brothers_only)
     except Exception as exc:
-        wa.send_text(chat_id, f"Failed: couldn't save '{name}' - {exc}")
+        whatsapp.send_text(chat_id, f"Failed: couldn't save '{name}' - {exc}")
         return
 
     try:
@@ -61,7 +62,7 @@ def _handle_set(chat_id: str, raw_name: str, reply: dict | None) -> None:
         story_note = f"story image upload failed - {exc}"
 
     audience = "brothers only" if brothers_only else "forwarded to sisters"
-    wa.send_text(
+    whatsapp.send_text(
         chat_id,
         f"Saved '{name}' ({audience}), {story_note}.\nCheck it at https://runner.yzd.uk/messages",
     )
@@ -96,7 +97,7 @@ async def waha_webhook(request: Request):
 
     # Easter egg - answered directly, never reaches the model.
     if text.lower() == "kys":
-        wa.send_text(chat_id, "yes master")
+        whatsapp.send_text(chat_id, "yes master")
         return {"status": "ok"}
 
     media = payload.get("media") if payload.get("hasMedia") else None
@@ -109,11 +110,11 @@ async def waha_webhook(request: Request):
     function_name = decision["function"]
     if function_name not in JOB_TOOLS:
         reason = decision["reason"] or f"unknown function {function_name!r}"
-        wa.send_text(chat_id, f"Sorry, I couldn't do that - {reason}.\n{conf}")
+        whatsapp.send_text(chat_id, f"Sorry, I couldn't do that - {reason}.\n{conf}")
         return {"status": "ok"}
 
     if function_name in IMAGE_REQUIRED and not image_attached:
-        wa.send_text(
+        whatsapp.send_text(
             chat_id,
             f"Failed: {function_name} needs an image - attach one with your bot> request.\n{conf}",
         )
@@ -130,15 +131,15 @@ async def waha_webhook(request: Request):
         result = JOBS[job_name](file_bytes, **fixed_args, **decision["arguments"])
     except Exception as exc:
         print(exc)
-        wa.send_text(chat_id, f"Failed: {function_name} errored - {exc}\n{conf}")
+        whatsapp.send_text(chat_id, f"Failed: {function_name} errored - {exc}\n{conf}")
         return {"status": "ok"}
 
     content, file_type, meta = result if len(result) == 3 else (*result, {})
 
-    wa.send_file(chat_id, content, file_type, caption=_link_caption(function_name, meta))
+    whatsapp.send_file(chat_id, content, file_type, caption=_link_caption(function_name, meta))
     if meta.get("short_url"):
         # Separate message so it's easy to long-press copy / forward.
-        wa.send_text(chat_id, meta["short_url"])
-    wa.send_text(chat_id, f"Done: {function_name}\n{conf}")
+        whatsapp.send_text(chat_id, meta["short_url"])
+    whatsapp.send_text(chat_id, f"Done: {function_name}\n{conf}")
 
     return {"status": "ok"}

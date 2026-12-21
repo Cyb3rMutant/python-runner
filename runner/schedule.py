@@ -14,7 +14,7 @@ from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 from fastapi import APIRouter, HTTPException
 
-from . import wa
+from .clients import whatsapp
 from .workflows import reminders, timetable
 
 TZ = "Europe/London"
@@ -41,7 +41,7 @@ def _run(name: str) -> None:
         tb = traceback.format_exc()
         print(f"[schedule] {name} failed:\n{tb}")
         try:
-            wa.send_text(wa.CHATS["staging"], f"Scheduled job '{name}' failed:\n{tb[-1500:]}")
+            whatsapp.send_text(whatsapp.CHATS["staging"], f"Scheduled job '{name}' failed:\n{tb[-1500:]}")
         except Exception as exc:
             print(f"[schedule] couldn't report failure: {exc}")
         raise

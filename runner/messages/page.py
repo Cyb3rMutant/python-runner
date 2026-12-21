@@ -8,8 +8,8 @@ from urllib.parse import quote
 from fastapi import APIRouter, HTTPException, Response
 from fastapi.responses import HTMLResponse
 
-from . import messages
-from .workflows import reminders
+from ..workflows import reminders
+from . import store
 
 router = APIRouter()
 
@@ -32,7 +32,7 @@ def _fmt(dt: datetime) -> str:
 
 @router.get("/messages", response_class=HTMLResponse)
 def messages_page():
-    saved = {m.name: m for m in messages.all_messages()}
+    saved = {m.name: m for m in store.all_messages()}
     now = datetime.now(reminders.TZ)
 
     try:
@@ -74,7 +74,7 @@ def messages_page():
 
 @router.get("/messages/{name}/image")
 def message_image(name: str):
-    msg = messages.get(name)
+    msg = store.get(name)
     if msg is None:
         raise HTTPException(status_code=404, detail=f"no message named '{name}'")
     return Response(content=msg.image, media_type="image/jpeg")

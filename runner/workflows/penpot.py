@@ -10,7 +10,7 @@ from starlette.datastructures import UploadFile
 
 from scripts.img_a3.run import run as img_a3
 
-from .. import wa
+from ..clients import whatsapp
 
 router = APIRouter()
 
@@ -35,7 +35,7 @@ async def penpot_webhook(request: Request, boardName: str = ""):
     a3_pdf, _ = img_a3(png)
 
     name = boardName.strip() or "poster"
-    wa.send_file(wa.CHATS["live"], png, "png", filename=f"{name}.png")
-    wa.send_file(wa.CHATS["live"], a3_pdf, "pdf", filename=f"{name} A3.pdf")
+    whatsapp.send_file(whatsapp.CHATS["live"], png, "png", filename=f"{name}.png")
+    whatsapp.send_file(whatsapp.CHATS["live"], a3_pdf, "pdf", filename=f"{name} A3.pdf")
 
     return {"status": "ok"}

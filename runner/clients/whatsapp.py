@@ -5,7 +5,7 @@ import os
 
 import requests
 
-from .media_types import MEDIA_TYPES
+from ..jobs.media_types import MEDIA_TYPES
 
 WAHA_URL = "https://waha.yzd.uk"
 WAHA_SESSION = "default"
