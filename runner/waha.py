@@ -34,12 +34,19 @@ def _handle_set(chat_id: str, raw_name: str, reply: dict | None) -> None:
     """bot>set>NAME, sent as a reply to an image post: saves that image and
     caption as message NAME for weekly reminders. NAME* = brothers-only."""
     name, brothers_only = messages.parse_name(raw_name)
-    media_url = ((reply or {}).get("media") or {}).get("url")
+    reply = reply or {}
+    media_url = (reply.get("media") or {}).get("url")
     if not name or not media_url:
         wa.send_text(chat_id, "Reply to an image post with bot>set>NAME (NAME* for brothers only).")
         return
 
-    caption = (reply.get("_data") or {}).get("caption") or reply.get("body") or ""
+    # WEBJS keeps the caption in _data.caption; for a captionless image its
+    # `body` is the base64 thumbnail, so never fall back to body there. Other
+    # engines have no _data and put the caption in body.
+    if "_data" in reply:
+        caption = (reply["_data"] or {}).get("caption") or ""
+    else:
+        caption = reply.get("body") or ""
     try:
         msg = messages.Message(name, caption, wa.download_media(media_url), brothers_only, "")
         messages.save(msg.name, msg.text, msg.image, msg.brothers_only)
