@@ -1,6 +1,5 @@
 --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
 
-beautifulsoup4==4.13.4
 cachetools==5.5.2
 certifi==2025.4.26
 charset-normalizer==3.4.1

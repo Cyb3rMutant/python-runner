@@ -19,7 +19,8 @@ def _link_caption(function_name: str, meta: dict) -> str | None:
     long_url = meta.get("long_url")
 
     if function_name == "get_link":
-        return f"{short_url}\nPoints to: {long_url}"
+        clicks = f"\nClicks: {meta['clicks']}" if meta.get("clicks") else ""
+        return f"{short_url}\nPoints to: {long_url}{clicks}"
     if meta.get("old_url"):
         return f"Updated {short_url}\nOld: {meta['old_url']}\nNew: {long_url}"
     return f"Created {short_url}\nPoints to: {long_url}"
